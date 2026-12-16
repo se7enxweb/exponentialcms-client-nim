@@ -1,0 +1,11 @@
+nimcache/
+nimblecache/
+htmldocs/
+/examples/children
+/examples/children.exe
+/tests/test_client
+/tests/test_client.exe
+/tests/consumer/main
+/tests/consumer/main.exe
+mock-port.txt
+mock.log

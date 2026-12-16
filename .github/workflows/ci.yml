@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The contract in schema/ is valid OpenAPI 3.1 and the generated code is what it generates.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python3 scripts/validate.py
+      - run: scripts/generate.sh
+      - name: The generated client is current
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; git diff | head -200; echo "::error::run scripts/generate.sh and commit the result"; exit 1; fi
+
+  # The package is valid for Nimble and its documentation builds.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: "2.2.x"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: nimble check
+      - run: nim doc --project --hints:off --outdir:htmldocs src/exponentialcms_client.nim
+
+  # The current Nim and the 2.0 line, on Linux, macOS and Windows, against the mock of the API.
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        nim: ["2.2.x", "2.0.x"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: ${{ matrix.nim }}
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: OpenSSL for -d:ssl on Windows
+        if: runner.os == 'Windows'
+        run: echo "C:\\Program Files\\OpenSSL\\bin" >> "$GITHUB_PATH"
+      - name: The mock of the API
+        run: |
+          python tests/mock_server.py mock-port.txt > mock.log 2>&1 &
+          for _ in $(seq 1 120); do [ -s mock-port.txt ] && break; sleep 0.5; done
+          [ -s mock-port.txt ] || { cat mock.log; echo "::error::the mock did not start"; exit 1; }
+          echo "MOCK_URL=http://127.0.0.1:$(cat mock-port.txt)" >> "$GITHUB_ENV"
+      - run: nimble test
+      - run: nimble children
+      - name: The example against the mock
+        run: examples/children "$MOCK_URL/api/content/v1" 2 eng-GB | tee children.txt && test "$(wc -l < children.txt)" -eq 4
+      - name: The log of the mock
+        if: always()
+        run: cat mock.log || true
+
+  # A project takes the client as its users do: nimble install of this commit.
+  consumer:
+    strategy:
+      fail-fast: false
+      matrix:
+        nim: ["2.2.x", "2.0.x"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: ${{ matrix.nim }}
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: nimble install of this commit, and a program that imports it
+        run: |
+          nimble install -y "https://github.com/${{ github.repository }}@#${{ github.event.pull_request.head.sha || github.sha }}"
+          mkdir -p "$RUNNER_TEMP/consumer"
+          cp tests/consumer/main.nim "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          nim c -r -d:ssl --hints:off main.nim
