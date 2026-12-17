@@ -171,6 +171,9 @@ proc execute*[T](client: Client; operation: string; path: openArray[string]; que
     headers["Authorization"] = "Bearer " & client.bearerToken
   if ifNoneMatch.isSome:
     headers["If-None-Match"] = ifNoneMatch.get
+    # A 304 has no body and, from many servers, neither Content-Length nor Connection: std/httpclient then reads
+    # until the connection closes. Asking the server to close it ends the answer at its headers.
+    headers["Connection"] = "close"
   var status: int
   var body: string
   var answerHeaders: HttpHeaders

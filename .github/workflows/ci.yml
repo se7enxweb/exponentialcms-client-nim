@@ -89,7 +89,9 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - name: nimble install of this commit, and a program that imports it
         run: |
-          nimble install -y "https://github.com/${{ github.repository }}@#${{ github.event.pull_request.head.sha || github.sha }}"
+          nimble --version | head -1
+          url="https://github.com/${{ github.repository }}@#${{ github.event.pull_request.head.sha || github.sha }}"
+          nimble install -y "$url" || { echo "::warning::the SAT solver of this Nimble did not take $url; with --solver:legacy"; nimble install -y --solver:legacy "$url"; }
           mkdir -p "$RUNNER_TEMP/consumer"
           cp tests/consumer/main.nim "$RUNNER_TEMP/consumer/"
           cd "$RUNNER_TEMP/consumer"
