@@ -5,7 +5,7 @@ import std/[httpclient, json, options, strutils, uri]
 import ./decode, ./models
 
 const
-  version* = "0.0.1"
+  version* = "0.0.2"
     ## The version of this client.
   defaultUserAgent* = "exponentialcms-client-nim/" & version
     ## The `User-Agent` of every request unless `newClient` is given another.
@@ -151,7 +151,7 @@ proc failure(operation: string; meta: Meta; body, contentType: string): ref Expo
 
 proc execute*[T](client: Client; operation: string; path: openArray[string]; query: seq[(string, string)];
                  acceptsLanguage, acceptsImageAliases: bool; ifNoneMatch: Option[string];
-                 answer: typedesc[T]): ApiResponse[T] =
+                 answer: typedesc[T]; httpMethod = HttpGet; requestBody = none(string)): ApiResponse[T] =
   ## Sends the request of an operation and reads its answer as a `T`. The generated operations call it.
   mixin decodeValue
   var params = query
@@ -169,6 +169,8 @@ proc execute*[T](client: Client; operation: string; path: openArray[string]; que
   let headers = newHttpHeaders({"Accept": "application/json"})
   if client.bearerToken.len > 0:
     headers["Authorization"] = "Bearer " & client.bearerToken
+  if requestBody.isSome:
+    headers["Content-Type"] = "application/json"
   if ifNoneMatch.isSome:
     headers["If-None-Match"] = ifNoneMatch.get
     # A 304 has no body and, from many servers, neither Content-Length nor Connection: std/httpclient then reads
@@ -178,7 +180,8 @@ proc execute*[T](client: Client; operation: string; path: openArray[string]; que
   var body: string
   var answerHeaders: HttpHeaders
   try:
-    let answer = client.http.request(address, HttpGet, headers = headers)
+    # A POST, PUT, PATCH or DELETE sends its body (none: Content-Length 0)
+    let answer = client.http.request(address, httpMethod, body = requestBody.get(""), headers = headers)
     status = answer.code.int
     answerHeaders = answer.headers
     body = answer.body

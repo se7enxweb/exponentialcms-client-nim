@@ -1,6 +1,6 @@
 # Package
 
-version       = "0.0.1"
+version       = "0.0.2"
 author        = "7x (se7enx.com)"
 description   = "Client of the Exponential CMS content REST API, generated from the kernel's headless contract (OpenAPI 3.1)"
 license       = "MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later"

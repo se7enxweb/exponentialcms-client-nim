@@ -122,10 +122,26 @@ suite "against the mock":
   test "resolves a path, searches and reads the contract document":
     if mockUrl.len > 0:
       let client = mockClient()
-      check client.resolvePath("/about/company").value.classIdentifier == "article"
+      # the alias as urlAlias and as path (the mock wants both)
+      check client.resolve("/about/company").value.classIdentifier == "article"
       let page = client.search("hello world", parentLocationId = some(2), cursor = some("ZXhwOjk="))
       check page.value.items.len == 2
       check client.getOpenApiDocument().value["openapi"].getStr == "3.1.0"
+
+  test "a POST with a JSON body, a POST without one, and a list parameter":
+    if mockUrl.len > 0:
+      let client = mockClient()
+      let draft = client.editorialDraftsCreate(57,
+        payload = some(EditorialDraftsCreateBody(fromVersion: some(3), language: some("eng-GB"))))
+      check draft.value.version == 4
+      check draft.value.status == EditorialVersionStatus.draft
+      check client.editorialDraftsPublish(57, 4).value.status == EditorialScheduleResultStatus.published
+      try:
+        discard client.accessCheck(@["content/read", "content/edit"])
+        fail()
+      except ForbiddenError as e:
+        check e.status == 403
+        check e.problem.get.code == ProblemCode.forbidden
 
   test "an error answer gives its problem details":
     if mockUrl.len > 0:
