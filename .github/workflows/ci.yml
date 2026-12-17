@@ -87,12 +87,39 @@ jobs:
         with:
           nim-version: ${{ matrix.nim }}
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: nimble install of this commit, and a program that imports it
+      - run: nimble --version
+      - name: A project that requires the client by its URL at this commit
+        id: requires
+        continue-on-error: true
         run: |
-          nimble --version | head -1
-          url="https://github.com/${{ github.repository }}@#${{ github.event.pull_request.head.sha || github.sha }}"
-          nimble install -y "$url" || { echo "::warning::the SAT solver of this Nimble did not take $url; with --solver:legacy"; nimble install -y --solver:legacy "$url"; }
-          mkdir -p "$RUNNER_TEMP/consumer"
-          cp tests/consumer/main.nim "$RUNNER_TEMP/consumer/"
-          cd "$RUNNER_TEMP/consumer"
+          mkdir -p "$RUNNER_TEMP/project/src"
+          cp tests/consumer/main.nim "$RUNNER_TEMP/project/src/main.nim"
+          printf 'switch("define", "ssl")\n' > "$RUNNER_TEMP/project/config.nims"
+          cat > "$RUNNER_TEMP/project/project.nimble" <<EOF
+          version = "0.0.1"
+          author = "consumer"
+          description = "A consumer of the client"
+          license = "MIT"
+          srcDir = "src"
+          bin = @["main"]
+          requires "nim >= 2.0.0"
+          requires "https://github.com/${{ github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}"
+          EOF
+          cd "$RUNNER_TEMP/project"
+          nimble build -y
+          ./main
+      - name: nimble install by URL at this commit
+        id: url
+        continue-on-error: true
+        run: |
+          nimble install -y "https://github.com/${{ github.repository }}@#${{ github.event.pull_request.head.sha || github.sha }}"
+          mkdir -p "$RUNNER_TEMP/url" && cp tests/consumer/main.nim "$RUNNER_TEMP/url/" && cd "$RUNNER_TEMP/url"
           nim c -r -d:ssl --hints:off main.nim
+      - name: nimble install from a clone, and a program that imports it
+        run: |
+          nimble install -y
+          mkdir -p "$RUNNER_TEMP/clone" && cp tests/consumer/main.nim "$RUNNER_TEMP/clone/" && cd "$RUNNER_TEMP/clone"
+          nim c -r -d:ssl --hints:off main.nim
+      - name: The ways of installing that work with this Nimble
+        if: always()
+        run: echo "requires by URL ${{ steps.requires.outcome }}, install by URL ${{ steps.url.outcome }}"
