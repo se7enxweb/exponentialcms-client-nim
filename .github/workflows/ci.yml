@@ -74,7 +74,7 @@ jobs:
         if: always()
         run: cat mock.log || true
 
-  # A project takes the client as its users do: nimble install of this commit.
+  # A project takes the client as its users do: requires by URL at this commit (and, where this Nimble can, nimble install by URL).
   consumer:
     strategy:
       fail-fast: false
@@ -90,7 +90,6 @@ jobs:
       - run: nimble --version
       - name: A project that requires the client by its URL at this commit
         id: requires
-        continue-on-error: true
         run: |
           mkdir -p "$RUNNER_TEMP/project/src"
           cp tests/consumer/main.nim "$RUNNER_TEMP/project/src/main.nim"

@@ -3,11 +3,9 @@
 The release workflow (`.github/workflows/release.yml`) turns every tag `v<version>` into a GitHub release with the
 source archive. Nimble has no upload and no account: a package is installed from its Git repository, and
 `nimble install exponentialcms_client` (by name) works once the package is in the
-[nim-lang/packages](https://github.com/nim-lang/packages) list. Until then it is installed by URL:
-
-```sh
-nimble install https://github.com/se7enxweb/exponentialcms-client-nim@#v0.0.1
-```
+[nim-lang/packages](https://github.com/nim-lang/packages) list. Until then a project requires it by URL
+(`requires "https://github.com/se7enxweb/exponentialcms-client-nim#v0.0.1"`); Nimble 0.28 does not take
+`nimble install <url>@#<tag>` for a package that is not in the list.
 
 The name `exponentialcms_client` was free in `packages.json` on 2026-12-16. Every later version is picked up from the
 tags by itself; the list is changed once.

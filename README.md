@@ -19,15 +19,15 @@ and opens a pull request.
 
 Nim 2.2 (the current release line) and 2.0 are supported and tested on Linux, macOS and Windows.
 
-```sh
-nimble install https://github.com/se7enxweb/exponentialcms-client-nim@#v0.0.1
-```
-
-or, in your `.nimble` file:
+In your project's `.nimble` file:
 
 ```nim
 requires "https://github.com/se7enxweb/exponentialcms-client-nim#v0.0.1"
 ```
+
+then `nimble build` (or `nimble install -d` for the dependencies alone). With Nimble before 0.28,
+`nimble install https://github.com/se7enxweb/exponentialcms-client-nim@#v0.0.1` installs it globally as well; Nimble
+0.28 installs a package by URL only through a project's `requires`, until the package is in the Nimble package list.
 
 The package is `exponentialcms_client`. Compile with `-d:ssl` to reach https addresses.
 
@@ -97,7 +97,7 @@ MOCK_URL=http://127.0.0.1:$(cat mock-port.txt) nimble test
 ```
 
 CI runs them with Nim 2.2 and 2.0 on Linux, macOS and Windows, runs the example against the mock, builds the
-documentation and installs the client with `nimble install` into a project that imports it.
+documentation and builds a project that requires the client by its URL at the commit being tested.
 
 ## Your own classes
 

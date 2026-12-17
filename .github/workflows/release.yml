@@ -44,7 +44,9 @@ jobs:
           notes=$(awk "/^## $VERSION\$/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
           notes="$notes
 
-          \`\`\`sh
-          nimble install https://github.com/${{ github.repository }}@#$TAG
+          In your project's \`.nimble\` file:
+
+          \`\`\`nim
+          requires \"https://github.com/${{ github.repository }}#$TAG\"
           \`\`\`"
           gh release create "$TAG" --title "$TAG" --notes "$notes" "exponentialcms-client-nim-$VERSION.tar.gz"
