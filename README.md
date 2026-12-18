@@ -22,11 +22,11 @@ Nim 2.2 (the current release line) and 2.0 are supported and tested on Linux, ma
 In your project's `.nimble` file:
 
 ```nim
-requires "https://github.com/se7enxweb/exponentialcms-client-nim#v0.0.1"
+requires "https://github.com/se7enxweb/exponentialcms-client-nim#v0.0.2"
 ```
 
 then `nimble build` (or `nimble install -d` for the dependencies alone). With Nimble before 0.28,
-`nimble install https://github.com/se7enxweb/exponentialcms-client-nim@#v0.0.1` installs it globally as well; Nimble
+`nimble install https://github.com/se7enxweb/exponentialcms-client-nim@#v0.0.2` installs it globally as well; Nimble
 0.28 installs a package by URL only through a project's `requires`, until the package is in the Nimble package list.
 
 The package is `exponentialcms_client`. Compile with `-d:ssl` to reach https addresses.
@@ -58,6 +58,11 @@ except NotFoundError:
 - Every operation of the contract is a proc on `Client`: the required parameters come first, the optional ones are
   `Option`s that default to `none` (`limit`, `offset`, `cursor`, `sort`, `order`, `lang`, `imageAliases`,
   `ifNoneMatch` ...): `client.search("hello", parentLocationId = some(2))`.
+- GET, POST and DELETE alike (`editorialDraftsCreate`, `editorialDraftsPublish`, `editorialLockAcquire`,
+  `mediaUploadSign`, `accessCheck` ...): a request body is the `payload` argument, a `<Operation>Body` of `Option`s
+  sent as JSON without the ones that are `none`. A list parameter is a `seq`, sent comma separated.
+- `client.resolve("/about/company")` sends the alias as `urlAlias` and as the deprecated `path`: a kernel before the
+  6.0.15 contract knows only `path`, a current one takes `urlAlias` when both are sent.
 - A proc gives an `ApiResponse[T]`: `value` (an object of the contract, `ContentPage`, `Content`, `Version` ...)
   and `meta` (`ETag`, `X-Exponential-Schema`, `X-Exponential-Cache-Tags`, `X-Request-Id`,
   `X-RateLimit-Remaining`, `Retry-After`).
@@ -216,7 +221,7 @@ Every client, integration, library and tool with its registry, version and statu
 
 ## Versions
 
-The first version is 0.0.1 (`version` in `exponentialcms_client.nimble`). A version is a tag `v<version>` on `main`
+The first version was 0.0.1; the current one is `version` in `exponentialcms_client.nimble`. A version is a tag `v<version>` on `main`
 with a GitHub release; a published version is never changed or replaced. The supported Nim releases are the current
 line and the one before; they move up in a new version.
 
