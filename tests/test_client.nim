@@ -132,7 +132,8 @@ suite "against the mock":
     if mockUrl.len > 0:
       let client = mockClient()
       let draft = client.editorialDraftsCreate(57,
-        payload = some(EditorialDraftsCreateBody(fromVersion: some(3), language: some("eng-GB"))))
+        payload = some(EditorialDraftsCreateBody(fromVersion: some(3), language: some("eng-GB"))),
+        ifMatch = some("\"c57-3\""))
       check draft.value.version == 4
       check draft.value.status == EditorialVersionStatus.draft
       check client.editorialDraftsPublish(57, 4).value.status == EditorialScheduleResultStatus.published

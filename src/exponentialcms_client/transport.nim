@@ -151,7 +151,8 @@ proc failure(operation: string; meta: Meta; body, contentType: string): ref Expo
 
 proc execute*[T](client: Client; operation: string; path: openArray[string]; query: seq[(string, string)];
                  acceptsLanguage, acceptsImageAliases: bool; ifNoneMatch: Option[string];
-                 answer: typedesc[T]; httpMethod = HttpGet; requestBody = none(string)): ApiResponse[T] =
+                 answer: typedesc[T]; httpMethod = HttpGet; requestBody = none(string);
+                 ifMatch = none(string)): ApiResponse[T] =
   ## Sends the request of an operation and reads its answer as a `T`. The generated operations call it.
   mixin decodeValue
   var params = query
@@ -176,6 +177,9 @@ proc execute*[T](client: Client; operation: string; path: openArray[string]; que
     # A 304 has no body and, from many servers, neither Content-Length nor Connection: std/httpclient then reads
     # until the connection closes. Asking the server to close it ends the answer at its headers.
     headers["Connection"] = "close"
+  if ifMatch.isSome:
+    # the ETag a write is about: 412 when it changed since
+    headers["If-Match"] = ifMatch.get
   var status: int
   var body: string
   var answerHeaders: HttpHeaders

@@ -308,7 +308,9 @@ class Contract:
             fail(f"{where}: a parameter of type {kind} is not known")
         if param["in"] not in ("path", "query", "header"):
             fail(f"{where}: a parameter in {param['in']} is not known")
-        if param["in"] == "header" and param["name"].lower() != "if-none-match":
+        # If-None-Match makes a read conditional (304 when the ETag is current), If-Match a write (412 when what it
+        # changes has changed since); the transport sends both
+        if param["in"] == "header" and param["name"].lower() not in ("if-none-match", "if-match"):
             fail(f"{where}: the header parameter {param['name']} is not known")
         name = camel(param["name"])
         return {
@@ -519,7 +521,7 @@ def render_operations(contract, operations):
                 out.append(f"  if {p['ident']}.isSome:")
                 out.append(f"    let it = {p['ident']}.get")
                 out.append(f"    query.add(({nim_string(p['name'])}, {text}))")
-        headers = [p for p in op["params"] if p["in"] == "header"]
+        headers = {p["name"].lower(): p for p in op["params"] if p["in"] == "header"}
         accepts_language = any(p["in"] == "query" and p["name"] == "lang" for p in op["params"])
         accepts_aliases = any(p["in"] == "query" and p["name"] == "imageAliases" for p in op["params"])
         out.append(f"  client.execute({nim_string(op['id'])}, [{', '.join(path_items)}], query,")
@@ -530,7 +532,10 @@ def render_operations(contract, operations):
                 "(if payload.isSome: some($payload.get.toJson) else: none(string))"
         else:
             payload = "none(string)"
-        out.append(f"    ifNoneMatch = {headers[0]['ident'] if headers else 'none(string)'}, answer = {op['answer']},")
+        none_match = headers.get("if-none-match")
+        out.append(f"    ifNoneMatch = {none_match['ident'] if none_match else 'none(string)'}, answer = {op['answer']},")
+        if "if-match" in headers:
+            out.append(f"    ifMatch = {headers['if-match']['ident']},")
         out.append(f"    httpMethod = {VERBS[op['verb']]}, requestBody = {payload})")
         if op["id"] == "resolvePath":
             out.append("")
