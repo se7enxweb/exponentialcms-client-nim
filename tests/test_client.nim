@@ -97,7 +97,13 @@ suite "against the mock":
       check image.focalPoint.get.x == 50
       let related = page.value.items[0].fieldAs("related", seq[ContentReference]).get
       check related[0].mainLocationId == some(62)
-      check page.value.items[0].fieldAs("intro", RichText).get.text == some("Hi")
+      let intro = page.value.items[0].fieldAs("intro", RichText).get
+      check intro.text == some("Hi")
+      check intro.customTags[0].name == "factbox"
+      check intro.customTags[0].attributes[0].value == some("Facts")
+      check intro.customTags[0].children[0].name == "note"
+      check intro.customTags[0].children[0].tag.isNone
+      check intro.customTags[0].children[0].text == some("Nested")
       check page.value.items[0].fieldAs("empty", Image).isNone
       check page.value.items[0].fieldAs("missing", Image).isNone
       check page.value.items[0].fieldAs("title", string) == some("Hello")
